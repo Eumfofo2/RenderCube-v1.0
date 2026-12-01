@@ -14,6 +14,24 @@
     p {
       color: white;
     }
+    #inputs {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      z-index: 2;
+    }
+    .botao {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      padding: 20px;
+      border-radius: 50px;
+      margin: 2px;
+      width: 20px;
+      height: 20px;
+    }
     #l {
   position: fixed;
   bottom: 0;
@@ -49,7 +67,18 @@
     <div id="per" style="position: fixed;">
       <p id="fps">fps:???</p>
       <p id="ram">ram status:</p>
+      
+      <div class="botao" id="inputs">
+        <button id="b1" class="botao">w</button>
+        <button id="b2" class="botao">a</button>
+        <button id="b3" class="botao">s</button>
+        <button id="b4" class="botao">d</button>
+        <button id="q" class="botao">q</button>
+        <button id="e" class="botao">e</button>
+        <button id="r" class="botao">r</button>
+        <button id="f" class="botao">f</button>
+      </div>
     </div>
-  <script src="s.js"></script>
+  <script type="module" src="s.js"></script>
 </body>
 </html>
