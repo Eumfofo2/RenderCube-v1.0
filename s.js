@@ -20,6 +20,10 @@ class Plane {
     this.transparencia = 1.0
     this.corRGB = cor
   }
+  set setHitbox(p) {
+    this.hitbox = p
+    return this
+  }
   return_Obj() {
     return {
       transparencia: this.transparencia,
@@ -29,6 +33,7 @@ class Plane {
       rotate:        this.rotation,
       position:      this.position,
       scale:         this.scale,
+      hitbox:        this.hitbox || null, 
       tipo:          "model"
     }
   }
@@ -59,6 +64,10 @@ class Cube {
     this.transparencia = 1.0
     this.corRGB = cor
   }
+  set setHitbox(p) {
+    this.hitbox = p
+    return this
+  }
   return_Obj() {
     return {
       transparencia: this.transparencia,
@@ -68,6 +77,7 @@ class Cube {
       rotate:        this.rotation,
       position:      this.position,
       scale:         this.scale,
+      hitbox:        this.hitbox || null, 
       tipo:          "model"
     }
   }
@@ -116,6 +126,10 @@ class Modelo {
     }
     return this
   }
+  setHitbox(p) {
+    this.hitbox = p
+    return this
+  }
   return_Obj() {
     return {
       transparencia: this.transparencia,
@@ -125,6 +139,7 @@ class Modelo {
       rotate:        this.rotation,
       position:      this.position,
       scale:         this.scale,
+      hitbox:        this.hitbox || null, 
       tipo:          "model"
     }
   }
@@ -163,11 +178,46 @@ class Texto {
     }
   }
 }
+class Hitbox {
+  constructor() {}
+  criarHitbox(vertices) {
+    // retorna posição minima e maxima para hitbox (caixa) de um modelo
+    const min = {x: Infinity, y: Infinity, z: Infinity}
+    const max = {x: -Infinity, y: -Infinity, z: -Infinity}
+    for (const v of vertices) {
+      min.x = Math.min(min.x, v.x); max.x = Math.max(max.x, v.x)
+      min.y = Math.min(min.y, v.y); max.y = Math.max(max.y, v.y)
+      min.z = Math.min(min.z, v.z); max.z = Math.max(max.z, v.z)
+    }
+    return {
+      min, max
+    }
+  }
+  bate(pos, raio) {
+    for (const o of cena.models) {
+      if (!o.hitbox) continue
+      const b = o.hitbox, p = o.position
+      const cx = Math.max(b.min.x + p.x, Math.min(pos.x, b.max.x + p.x))
+      const cy = Math.max(b.min.y + p.y, Math.min(pos.y, b.max.y + p.y))
+      const cz = Math.max(b.min.z + p.z, Math.min(pos.z, b.max.z + p.z))
+      const dx = pos.x - cx, dy = pos.y - cy, dz = pos.z - cz
+      if (dx*dx + dy*dy + dz*dz < raio*raio) return true
+    }
+    return false
+  }
+  mover(dx, dz, ce) {
+    const raio = 0.3
+    const c = ce.camera
+    if (!this.bate({x: c.x + dx, y: c.y, z: c.z}, raio)) c.x += dx
+    if (!this.bate({x: c.x, y: c.y, z: c.z + dz}, raio)) c.z += dz
+  }
+}
 class Cena {
   constructor(ctx, fov, w, h) {
     this.camera = {x:0,y:0,z:0}
     this.yaw    = 0 //lados 
     this.pitch  = 0 //cima/baixo
+    this.movCZ  = false // permissão pasa que a camera possa subir de acordo com o angulo
     this.luz    = [2, 2, 0]
     this.k      = Math.PI/180
     this.ctx    = ctx
@@ -175,6 +225,10 @@ class Cena {
     this.w      = w
     this.h      = h
     this.models = []
+  }
+  setMovCZ(k) {
+    this.movCZ = k
+    return this
   }
   rotateZ(p, deg) {
     const r   = deg
@@ -273,45 +327,45 @@ class Cena {
         
           // posição ao mundo 
           const __l3D_1_p = {
-          x: __l3D_1.x+l.position.x,
-          y: __l3D_1.y+l.position.y,
-          z: __l3D_1.z+l.position.z
-        }
+            x: __l3D_1.x+l.position.x,
+            y: __l3D_1.y+l.position.y,
+            z: __l3D_1.z+l.position.z
+          }
           const __l3D_2_p = {
-          x: __l3D_2.x+l.position.x,
-          y: __l3D_2.y+l.position.y,
-          z: __l3D_2.z+l.position.z
-        }
+            x: __l3D_2.x+l.position.x,
+            y: __l3D_2.y+l.position.y,
+            z: __l3D_2.z+l.position.z
+          }
           const __l3D_3_p = {
-          x: __l3D_3.x+l.position.x,
-          y: __l3D_3.y+l.position.y,
-          z: __l3D_3.z+l.position.z
-        }
+            x: __l3D_3.x+l.position.x,
+            y: __l3D_3.y+l.position.y,
+            z: __l3D_3.z+l.position.z
+          }
         
           // retas da face (vetor unitário)
           const a = {
-          x: __l3D_2_p.x - __l3D_1_p.x,
-          y: __l3D_2_p.y - __l3D_1_p.y,
-          z: __l3D_2_p.z - __l3D_1_p.z 
-        }
+            x: __l3D_2_p.x - __l3D_1_p.x,
+            y: __l3D_2_p.y - __l3D_1_p.y,
+            z: __l3D_2_p.z - __l3D_1_p.z 
+          }
           const b = {
-          x: __l3D_3_p.x - __l3D_1_p.x,
-          y: __l3D_3_p.y - __l3D_1_p.y,
-          z: __l3D_3_p.z - __l3D_1_p.z 
-        }
+            x: __l3D_3_p.x - __l3D_1_p.x,
+            y: __l3D_3_p.y - __l3D_1_p.y,
+            z: __l3D_3_p.z - __l3D_1_p.z 
+          }
         
           // normal (reta perpendicular)
           const normal = {
-          x: a.y * b.z - a.z * b.y,
-          y: a.z * b.x - a.x * b.z,
-          z: a.x * b.y - a.y * b.x
-        }
+            x: a.y * b.z - a.z * b.y,
+            y: a.z * b.x - a.x * b.z,
+            z: a.x * b.y - a.y * b.x
+          }
           const nor = this.magnitude(normal)
           const n = {
-          x: normal.x / nor,
-          y: normal.y / nor,
-          z: normal.z / nor
-        }
+            x: normal.x / nor,
+            y: normal.y / nor,
+            z: normal.z / nor
+          }
           const view = {
             x: this.camera.x - __l3D_1_p.x,
             y: this.camera.y - __l3D_1_p.y,
@@ -326,17 +380,31 @@ class Cena {
           const mZ = (__l3D_1_p.z+__l3D_2_p.z+__l3D_3_p.z)/3
         
           const mv = {
-          x: mX - this.luz[0],
-          y: mY - this.luz[1],
-          z: mZ - this.luz[2]
-        }
-          const mgM = this.magnitude(mv)
-          const w = {
-          x: mv.x / mgM,
-          y: mv.y / mgM,
-          z: mv.z / mgM
-        }
-          const nL = -(normal.x*w.x + normal.y*w.y + normal.z*w.z)
+            x: mX - this.luz[0],
+            y: mY - this.luz[1],
+            z: mZ - this.luz[2]
+          }
+          const unit = v => {
+            const m = this.magnitude(v)
+            return {
+              x: v.x/m,
+              y: v.y/m,
+              z: v.z/m
+            }
+          }
+          const w = unit(mv)
+          const L = unit({x: this.luz[0]-mX, y: this.luz[1]-mY, z: this.luz[2]-mZ})
+          const V = unit({x: this.camera.x-mX, y: this.camera.y-mY, z: this.camera.z-mZ})
+            
+          const nl   = n.x*L.x + n.y*L.y + n.z*L.z
+          const diff = Math.max(0, nl)
+          
+          let spec = 0
+          if (nl > 0) {
+            const R = {x: 2*nl*n.x - L.x, y: 2*nl*n.y - L.y, z: 2*nl*n.z - L.z}
+            spec = Math.max(0, R.x*V.x + R.y*V.y + R.z*V.z) ** 32   // 32 = brilho
+          }
+  
           // preparar para lançar 
           facesOrdenadas.push({
             face: f,
@@ -344,7 +412,8 @@ class Cena {
             p1:   __l3D_1_p,
             p2:   __l3D_2_p,
             p3:   __l3D_3_p,
-            ilum: 0.2 + 0.8 * Math.max(0, nL)
+            ilum: 0.2 + 0.8 * diff,
+            spec: 0.5*spec
           })
         }
         facesOrdenadas.sort((a,b) => b.z - a.z)
@@ -360,7 +429,11 @@ class Cena {
           this.ctx.lineTo(p2.x, p2.y);
           this.ctx.lineTo(p3.x, p3.y);
           this.ctx.closePath();
-          this.ctx.fillStyle = `rgba(${l.colorRGB[0]*face.ilum}, ${l.colorRGB[1]*face.ilum}, ${l.colorRGB[2]*face.ilum}, ${l.transparencia})`;
+          const c = l.colorRGB, s = face.spec * 255
+          const r = Math.min(255, c[0]*face.ilum + s)
+          const g = Math.min(255, c[1]*face.ilum + s)
+          const b = Math.min(255, c[2]*face.ilum + s)
+          this.ctx.fillStyle = `rgba(${r|0},${g|0},${b|0},${l.transparencia})`
           this.ctx.fill();
         }
       }
@@ -395,7 +468,10 @@ function soltar(event) {
 addEventListener('pointerup', soltar)
 addEventListener('pointercancel', soltar)
 
-const model = await new Modelo([255, 255, 255]).carregar("")
+const model = await new Modelo([255, 0, 255])
+  .carregar("./utah2.obj")
+
+model.setHitbox(new Hitbox().criarHitbox(model.vertices))
 // model.transparencia = 0.6
 const texto = new Texto("nome Teste")
   .contorno(1, "#ffffff")
@@ -427,12 +503,30 @@ function main() {
     document.getElementById("ram").innerText = `${t} usando: ${(performance.memory.usedJSHeapSize / 1024 / 1024).toFixed(1)}MB, total: ${(performance.memory.totalJSHeapSize / 1024 / 1024).toFixed(1)}MB, limite: ${(performance.memory.jsHeapSizeLimit / 1024 / 1024).toFixed(1)}MB`
   }
   const vel = 0.03
-  const frente  = {x: Math.sin(cena.yaw), z: Math.cos(cena.yaw)}
-  const direita = {x: Math.cos(cena.yaw), z: -Math.sin(cena.yaw)}
-  if (keys.w) { cena.camera.x += frente.x*vel;  cena.camera.z += frente.z*vel }
-  if (keys.s) { cena.camera.x -= frente.x*vel;  cena.camera.z -= frente.z*vel }
-  if (keys.d) { cena.camera.x += direita.x*vel; cena.camera.z += direita.z*vel }
-  if (keys.a) { cena.camera.x -= direita.x*vel; cena.camera.z -= direita.z*vel }
+  const frente  = {
+    x: Math.sin(cena.yaw),
+    z: Math.cos(cena.yaw)
+  }
+  const direita = {
+    x: Math.cos(cena.yaw),
+    z: -Math.sin(cena.yaw)
+  }
+  if (keys.w) {
+    cena.camera.x += frente.x*vel
+    cena.camera.z += frente.z*vel
+  }
+  if (keys.s) {
+    cena.camera.x -= frente.x*vel
+    cena.camera.z -= frente.z*vel
+  }
+  if (keys.d) {
+    cena.camera.x += direita.x*vel
+    cena.camera.z += direita.z*vel
+  }
+  if (keys.a) {
+    cena.camera.x -= direita.x*vel
+    cena.camera.z -= direita.z*vel
+  }
   if (keys.q) cena.yaw   -= vel
   if (keys.e) cena.yaw   += vel
   if (keys.r) cena.pitch -= vel
